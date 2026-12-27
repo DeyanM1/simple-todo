@@ -104,6 +104,7 @@
     const error = document.querySelector('#error');
     let todos = [];
     let showDone = false;
+    const TODO_CACHE_KEY = 'simple-todo-cached-list-v1';
     const undoButton = document.querySelector('#undo-action');
     const redoButton = document.querySelector('#redo-action');
     const checkIcon = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3.2 3.2L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>';
@@ -118,8 +119,13 @@
       catch (err) { error.textContent = err.message; }
     }
     async function updateHistory(action) {
-      try { error.textContent = ''; await request(`/api/history/${action}`, { method: 'POST' }); todos = await request('/api/todos'); render(); await refreshHistory(); }
+      try { error.textContent = ''; await request(`/api/history/${action}`, { method: 'POST' }); todos = await request('/api/todos'); saveCachedTodos(); render(); await refreshHistory(); }
       catch (err) { if (err.message !== 'Nothing to undo.' && err.message !== 'Nothing to redo.') error.textContent = err.message; await refreshHistory(); }
+    }
+    function saveCachedTodos() { try { localStorage.setItem(TODO_CACHE_KEY, JSON.stringify(todos)); } catch {} }
+    async function syncTodosFromServer() {
+      try { todos = await request('/api/todos'); saveCachedTodos(); render(); }
+      catch { if (!todos.length) error.textContent = 'Can’t reach the server. Showing saved tasks if available.'; }
     }
     function render() {
       const completedCount = todos.filter(todo => todo.done).length;
@@ -153,12 +159,12 @@
     }
     async function setDone(todo) {
       error.textContent = '';
-      try { Object.assign(todo, await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: !todo.done }) })); render(); }
+      try { Object.assign(todo, await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: !todo.done }) })); saveCachedTodos(); render(); await refreshHistory(); }
       catch (err) { error.textContent = err.message; }
     }
     async function deleteTodo(todo) {
       error.textContent = '';
-      try { await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'DELETE' }); todos = todos.filter(item => item.id !== todo.id); render(); await refreshHistory(); }
+      try { await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'DELETE' }); todos = todos.filter(item => item.id !== todo.id); saveCachedTodos(); render(); await refreshHistory(); }
       catch (err) { error.textContent = err.message; }
     }
     function beginEdit(todo, row, label) {
@@ -173,6 +179,7 @@
         try {
           const previousText = todo.text;
           Object.assign(todo, await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: value }) }));
+          saveCachedTodos();
           render();
           await refreshHistory();
         }
@@ -192,11 +199,13 @@
     });
     form.addEventListener('submit', async event => {
       event.preventDefault(); error.textContent = '';
-      try { const todo = await request('/api/todos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: input.value }) }); todos.unshift(todo); input.value = ''; input.focus(); render(); await refreshHistory(); }
+      try { const todo = await request('/api/todos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: input.value }) }); todos.unshift(todo); input.value = ''; input.focus(); saveCachedTodos(); render(); await refreshHistory(); }
       catch (err) { error.textContent = err.message; }
     });
     toggle.addEventListener('click', () => { showDone = !showDone; render(); });
-    Promise.all([request('/api/todos'), refreshHistory()]).then(([data]) => { todos = data; render(); }).catch(err => { error.textContent = err.message; });
+    try { const cached = JSON.parse(localStorage.getItem(TODO_CACHE_KEY) || '[]'); if (Array.isArray(cached)) { todos = cached; render(); } } catch {}
+    syncTodosFromServer();
+    refreshHistory();
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
   </script>
 </body>
