@@ -1,0 +1,14 @@
+[Unit]
+Description=Simple Todo web app
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/deyan/dev/simple-todo
+ExecStart=/usr/bin/node /home/deyan/dev/simple-todo/server.js
+Restart=on-failure
+RestartSec=3
+EnvironmentFile=/home/deyan/dev/simple-todo/.env
+
+[Install]
+WantedBy=multi-user.target
