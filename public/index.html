@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Things to do</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Avenir Next", Avenir, "Trebuchet MS", sans-serif; background: #000; color: #f5f5f5; font-synthesis: none; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #000; }
+    main { width: min(100% - 40px, 680px); margin: 0 auto; padding: 76px 0 124px; }
+    h1 { margin: 0; font-size: clamp(36px, 8vw, 54px); font-weight: 620; letter-spacing: -.055em; line-height: 1.05; }
+    h1 { margin-bottom: 32px; }
+    .subhead { margin: 13px 0 38px; color: #777; font-size: 14px; }
+    form { position: fixed; z-index: 5; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100% - 40px, 680px); display: flex; gap: 10px; margin: 0; padding: 16px 0 max(20px, env(safe-area-inset-bottom)); background: linear-gradient(to bottom, rgb(0 0 0 / 0), #000 18px); }
+    input[type="text"] { min-width: 0; flex: 1; height: 50px; border: 1px solid #292929; border-radius: 0; padding: 0 15px; outline: 0; background: #090909; color: #f5f5f5; font: inherit; font-size: 14px; }
+    input[type="text"]::placeholder { color: #666; }
+    input[type="text"]:focus { border-color: #777; }
+    button { border: 1px solid #eee; border-radius: 0; background: #eee; color: #080808; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+    .add { min-width: 88px; padding: 0 17px; transition: background-color 160ms ease, color 160ms ease; }
+    button:hover { filter: brightness(.84); }
+    .list-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #242424; }
+    .list-title { font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: #999; }
+    .history-controls { display: flex; align-items: center; gap: 8px; }
+    .history-button { border: 0; padding: 8px 2px; color: #777; background: transparent; font-size: 12px; font-weight: 500; }
+    .history-button:disabled { color: #383838; cursor: default; }
+    .toggle { border: 0; padding: 7px 0 7px 10px; color: #aaa; background: transparent; font-size: 12px; font-weight: 500; transition: color 160ms ease; }
+    .toggle[aria-pressed="true"] { color: #f2f2f2; }
+    .todos { list-style: none; margin: 0; padding: 0; }
+    .todo { display: flex; align-items: center; gap: 14px; min-height: 62px; border-bottom: 1px solid #1c1c1c; animation: row-in 220ms ease both; }
+    .check { flex: 0 0 20px; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid #555; border-radius: 0; background: transparent; color: #000; padding: 0; transition: background-color 160ms ease, border-color 160ms ease; }
+    .check svg { width: 13px; height: 13px; opacity: 0; transition: opacity 140ms ease; }
+    .todo.done .check { background: #777; border-color: #777; }
+    .todo.done .check svg { opacity: 1; }
+    .todo-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+    .delete { width: 28px; height: 28px; flex: 0 0 28px; display: grid; place-items: center; padding: 0; border: 0; color: #555; background: transparent; font-size: 18px; font-weight: 400; line-height: 1; }
+    .delete:hover, .delete:focus-visible { color: #bbb; background: transparent; }
+    .edit-input { flex: 1; min-width: 0; height: 38px; border: 1px solid #555; border-radius: 0; padding: 0 8px; background: #090909; color: #f5f5f5; font: inherit; font-size: 15px; }
+    .delete:focus-visible, .check:focus-visible, .toggle:focus-visible { outline: 1px solid #888; outline-offset: 2px; }
+    .todo-text { transition: color 160ms ease, text-decoration-color 160ms ease; }
+    .todo.done .todo-text { color: #626262; text-decoration: line-through; text-decoration-color: #555; }
+    .count { color: #666; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .empty { padding: 28px 0; color: #656565; font-size: 14px; }
+    .error { min-height: 20px; margin: -20px 0 16px; color: #e48686; font-size: 12px; }
+    @keyframes row-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+    @media (max-width: 520px) {
+      main { width: calc(100% - 32px); padding-top: 36px; }
+      h1 { font-size: clamp(34px, 10vw, 46px); }
+      h1 { margin-bottom: 28px; }
+      form { width: calc(100% - 32px); gap: 8px; padding-top: 14px; }
+      input[type="text"] { height: 48px; padding: 0 12px; font-size: 16px; }
+      .add { min-width: 76px; padding: 0 12px; }
+      .todo { gap: 12px; min-height: 60px; }
+      .check { width: 24px; height: 24px; flex-basis: 24px; }
+      .todo-text { font-size: 15px; }
+      .delete { width: 36px; height: 40px; flex-basis: 36px; font-size: 20px; }
+      .toggle { min-height: 40px; padding-left: 12px; }
+    }
+    @media (max-width: 360px) {
+      main { width: calc(100% - 24px); }
+      form { width: calc(100% - 24px); }
+      .list-title { font-size: 11px; }
+      .toggle { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Things to do</h1>
+    <form id="todo-form">
+      <input id="todo-input" type="text" maxlength="500" placeholder="Add a task..." aria-label="New todo" autocomplete="off" required>
+      <button class="add" type="submit">Add task</button>
+    </form>
+    <p class="error" id="error" role="alert"></p>
+    <section aria-label="Todo list">
+      <div class="list-head">
+        <span class="list-title">Your list <span id="count" class="count"></span></span>
+        <div class="history-controls"><button id="undo-action" class="history-button" type="button" disabled>Undo</button><button id="redo-action" class="history-button" type="button" disabled>Redo</button><button id="toggle-done" class="toggle" type="button" aria-pressed="true">Hide completed</button></div>
+      </div>
+      <ul id="todos" class="todos"></ul>
+    </section>
+  </main>
+  <script>
+    const list = document.querySelector('#todos');
+    const form = document.querySelector('#todo-form');
+    const input = document.querySelector('#todo-input');
+    const count = document.querySelector('#count');
+    const toggle = document.querySelector('#toggle-done');
+    const error = document.querySelector('#error');
+    let todos = [];
+    let showDone = false;
+    const undoButton = document.querySelector('#undo-action');
+    const redoButton = document.querySelector('#redo-action');
+    const checkIcon = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 8 3.2 3.2L13 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>';
+    async function request(url, options) {
+      const response = await fetch(url, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Request failed.');
+      return data;
+    }
+    async function refreshHistory() {
+      try { const state = await request('/api/history'); undoButton.disabled = !state.canUndo; redoButton.disabled = !state.canRedo; }
+      catch (err) { error.textContent = err.message; }
+    }
+    async function updateHistory(action) {
+      try { error.textContent = ''; await request(`/api/history/${action}`, { method: 'POST' }); todos = await request('/api/todos'); render(); await refreshHistory(); }
+      catch (err) { if (err.message !== 'Nothing to undo.' && err.message !== 'Nothing to redo.') error.textContent = err.message; await refreshHistory(); }
+    }
+    function render() {
+      const completedCount = todos.filter(todo => todo.done).length;
+      count.textContent = `· ${completedCount}/${todos.length} left`;
+      toggle.textContent = showDone ? 'Hide completed' : 'Show completed';
+      toggle.setAttribute('aria-pressed', String(showDone));
+      const byCreatedNewestFirst = (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      const active = todos.filter(todo => !todo.done).sort(byCreatedNewestFirst);
+      const completed = showDone ? todos.filter(todo => todo.done).sort(byCreatedNewestFirst) : [];
+      const visible = [...active, ...completed];
+      list.replaceChildren();
+      if (!visible.length) {
+        const empty = document.createElement('li');
+        empty.className = 'empty';
+        empty.textContent = todos.length ? 'All done' : 'No tasks yet';
+        list.append(empty);
+      }
+      for (const todo of visible) {
+        const row = document.createElement('li');
+        row.className = `todo${todo.done ? ' done' : ''}`;
+        const button = document.createElement('button');
+        button.className = 'check'; button.type = 'button'; button.setAttribute('aria-label', `${todo.done ? 'Mark active' : 'Mark done'}: ${todo.text}`); button.setAttribute('aria-pressed', String(todo.done)); button.innerHTML = checkIcon;
+        button.addEventListener('click', () => setDone(todo));
+        const label = document.createElement('span'); label.className = 'todo-text'; label.textContent = todo.text;
+        label.title = 'Double-click to edit';
+        label.addEventListener('dblclick', () => beginEdit(todo, row, label));
+        const remove = document.createElement('button'); remove.className = 'delete'; remove.type = 'button'; remove.setAttribute('aria-label', `Delete: ${todo.text}`); remove.textContent = '×';
+        remove.addEventListener('click', () => deleteTodo(todo));
+        row.append(button, label, remove); list.append(row);
+      }
+    }
+    async function setDone(todo) {
+      error.textContent = '';
+      try { Object.assign(todo, await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: !todo.done }) })); render(); }
+      catch (err) { error.textContent = err.message; }
+    }
+    async function deleteTodo(todo) {
+      error.textContent = '';
+      try { await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'DELETE' }); todos = todos.filter(item => item.id !== todo.id); render(); await refreshHistory(); }
+      catch (err) { error.textContent = err.message; }
+    }
+    function beginEdit(todo, row, label) {
+      if (row.querySelector('.edit-input')) return;
+      const editor = document.createElement('input'); editor.className = 'edit-input'; editor.type = 'text'; editor.maxLength = 500; editor.value = todo.text; editor.setAttribute('aria-label', 'Edit todo');
+      label.replaceWith(editor); editor.focus(); editor.select();
+      const save = async () => {
+        const value = editor.value.trim();
+        if (!value) { error.textContent = 'Todo text cannot be empty.'; render(); return; }
+        if (value === todo.text) { render(); return; }
+        error.textContent = '';
+        try {
+          const previousText = todo.text;
+          Object.assign(todo, await request(`/api/todos/${encodeURIComponent(todo.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: value }) }));
+          render();
+          await refreshHistory();
+        }
+        catch (err) { error.textContent = err.message; render(); }
+      };
+      editor.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); editor.blur(); } if (event.key === 'Escape') render(); });
+      editor.addEventListener('blur', save, { once: true });
+    }
+    undoButton.addEventListener('click', () => updateHistory('undo'));
+    redoButton.addEventListener('click', () => updateHistory('redo'));
+    document.addEventListener('keydown', event => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z' && (event.shiftKey || key === 'y')) { event.preventDefault(); updateHistory('redo'); }
+      else if (key === 'y') { event.preventDefault(); updateHistory('redo'); }
+      else if (key === 'z') { event.preventDefault(); updateHistory('undo'); }
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault(); error.textContent = '';
+      try { const todo = await request('/api/todos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: input.value }) }); todos.unshift(todo); input.value = ''; input.focus(); render(); await refreshHistory(); }
+      catch (err) { error.textContent = err.message; }
+    });
+    toggle.addEventListener('click', () => { showDone = !showDone; render(); });
+    Promise.all([request('/api/todos'), refreshHistory()]).then(([data]) => { todos = data; render(); }).catch(err => { error.textContent = err.message; });
+  </script>
+</body>
+</html>
