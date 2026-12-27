@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32">
   <title>Things to do</title>
   <style>
     :root { color-scheme: dark; font-family: "Avenir Next", Avenir, "Trebuchet MS", sans-serif; background: #000; color: #f5f5f5; font-synthesis: none; }
@@ -40,6 +45,10 @@
     .delete:focus-visible, .check:focus-visible, .toggle:focus-visible { outline: 1px solid #888; outline-offset: 2px; }
     .todo-text { transition: color 160ms ease, text-decoration-color 160ms ease; }
     .todo.done .todo-text { color: #626262; text-decoration: line-through; text-decoration-color: #555; }
+    .todo.done { min-height: 44px; gap: 12px; }
+    .todo.done .todo-text { font-size: 12px; line-height: 1.35; }
+    .todo.done .check { width: 16px; height: 16px; flex-basis: 16px; }
+    .todo.done .delete { width: 24px; height: 24px; flex-basis: 24px; font-size: 16px; }
     .count { color: #666; font-size: 12px; font-variant-numeric: tabular-nums; }
     .empty { padding: 28px 0; color: #656565; font-size: 14px; }
     .error { min-height: 20px; margin: -20px 0 16px; color: #e48686; font-size: 12px; }
@@ -56,6 +65,10 @@
       .check { width: 24px; height: 24px; flex-basis: 24px; }
       .todo-text { font-size: 15px; }
       .delete { width: 36px; height: 40px; flex-basis: 36px; font-size: 20px; }
+      .todo.done { min-height: 40px; gap: 10px; }
+      .todo.done .todo-text { font-size: 13px; }
+      .todo.done .check { width: 20px; height: 20px; flex-basis: 20px; }
+      .todo.done .delete { width: 30px; height: 32px; flex-basis: 30px; font-size: 18px; }
       .toggle { min-height: 40px; padding-left: 12px; }
     }
     @media (max-width: 360px) {
@@ -184,6 +197,7 @@
     });
     toggle.addEventListener('click', () => { showDone = !showDone; render(); });
     Promise.all([request('/api/todos'), refreshHistory()]).then(([data]) => { todos = data; render(); }).catch(err => { error.textContent = err.message; });
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
   </script>
 </body>
 </html>

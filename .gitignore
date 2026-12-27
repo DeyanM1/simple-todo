@@ -1,0 +1,4 @@
+# User data: keep the server's todo list and undo/redo history out of Git.
+/todos.json
+/todos.json.history.json
+/.env

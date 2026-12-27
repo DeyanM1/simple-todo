@@ -2,6 +2,27 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
+async function loadEnvFile() {
+  try {
+    const contents = await fs.readFile(path.join(__dirname, '.env'), 'utf8');
+    for (const line of contents.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const separator = trimmed.indexOf('=');
+      if (separator < 1) continue;
+      const key = trimmed.slice(0, separator).trim();
+      let value = trimmed.slice(separator + 1).trim();
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) && process.env[key] === undefined) process.env[key] = value;
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
+loadEnvFile().then(startServer).catch(error => { console.error('Could not load .env:', error); process.exitCode = 1; });
+
+function startServer() {
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_FILE = process.env.TODO_FILE || path.join(__dirname, 'todos.json');
@@ -127,6 +148,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       return send(res, 200, await fs.readFile(path.join(PUBLIC_DIR, 'index.html'), 'utf8'), 'text/html; charset=utf-8');
     }
+    if (req.method === 'GET' && ['/manifest.webmanifest', '/service-worker.js', '/favicon.png', '/icon-192.png', '/icon-512.png'].includes(url.pathname)) {
+      const file = path.join(PUBLIC_DIR, url.pathname.slice(1));
+      const type = url.pathname.endsWith('.webmanifest') ? 'application/manifest+json; charset=utf-8' : url.pathname.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'image/png';
+      return send(res, 200, await fs.readFile(file), type);
+    }
     return send(res, 404, { error: 'Not found.' });
   } catch (error) {
     if (error instanceof SyntaxError || error.message === 'Request too large') return send(res, 400, { error: 'Invalid request.' });
@@ -136,3 +162,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => console.log(`Simple Todo listening on http://${HOST}:${PORT}`));
+}
